@@ -1,3 +1,27 @@
+// ---------- Hero video: autoplay with its own audio, no tap required ----------
+const heroVideo = document.getElementById('heroVideo');
+if (heroVideo) {
+  const tryUnmutedPlay = () => heroVideo.play();
+
+  tryUnmutedPlay().catch(() => {
+    // Browser blocked audio autoplay — play muted for now, then unmute
+    // as soon as the visitor interacts with the page in any way.
+    heroVideo.muted = true;
+    heroVideo.play().catch(() => {});
+
+    const unmuteOnFirstInteraction = () => {
+      heroVideo.muted = false;
+      heroVideo.play().catch(() => {});
+      ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach((evt) =>
+        window.removeEventListener(evt, unmuteOnFirstInteraction)
+      );
+    };
+    ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach((evt) =>
+      window.addEventListener(evt, unmuteOnFirstInteraction, { passive: true, once: true })
+    );
+  });
+}
+
 // ---------- Nav scroll state ----------
 const nav = document.getElementById('nav');
 window.addEventListener('scroll', () => {
