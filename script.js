@@ -2,24 +2,36 @@
 const heroVideo = document.getElementById('heroVideo');
 if (heroVideo) {
   const tryUnmutedPlay = () => heroVideo.play();
+  let audioUnlocked = false;
 
-  tryUnmutedPlay().catch(() => {
-    // Browser blocked audio autoplay — play muted for now, then unmute
-    // as soon as the visitor interacts with the page in any way.
-    heroVideo.muted = true;
+  const unlockHeroAudio = () => {
+    if (audioUnlocked) {
+      return;
+    }
+
+    audioUnlocked = true;
+    heroVideo.muted = false;
     heroVideo.play().catch(() => {});
 
-    const unmuteOnFirstInteraction = () => {
-      heroVideo.muted = false;
-      heroVideo.play().catch(() => {});
-      ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach((evt) =>
-        window.removeEventListener(evt, unmuteOnFirstInteraction)
-      );
-    };
-    ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach((evt) =>
-      window.addEventListener(evt, unmuteOnFirstInteraction, { passive: true, once: true })
+    ['pointerdown', 'click', 'touchstart', 'keydown'].forEach((evt) =>
+      window.removeEventListener(evt, unlockHeroAudio)
     );
+  };
+
+  heroVideo.playsInline = true;
+  heroVideo.preload = 'auto';
+  heroVideo.muted = false;
+  heroVideo.load();
+
+  tryUnmutedPlay().catch(() => {
+    // Some browsers still require a user gesture for audible autoplay.
+    // Keep the media loaded so the first interaction can start it instantly.
+    heroVideo.muted = false;
   });
+
+  ['pointerdown', 'click', 'touchstart', 'keydown'].forEach((evt) =>
+    window.addEventListener(evt, unlockHeroAudio, { passive: true })
+  );
 }
 
 // ---------- Nav scroll state ----------
@@ -117,15 +129,85 @@ if (burger) {
   });
 }
 
+window.addEventListener('resize', () => {
+  if (heroVideo && window.matchMedia('(max-width: 860px)').matches) {
+    heroVideo.muted = true;
+  }
+}, { passive: true });
+
 // ---------- Contact form (placeholder submit) ----------
+const EMAILJS_PUBLIC_KEY = 'vmqg9pkEnUnNTB2KB';
+const EMAILJS_SERVICE_ID = 'service_o4zp5to';
+const EMAILJS_TEMPLATE_ID = 'template_0ev47br';
+
+if (window.emailjs) {
+  window.emailjs.init(EMAILJS_PUBLIC_KEY);
+}
+
 const form = document.getElementById('contactForm');
 const status = document.getElementById('contactStatus');
 if (form) {
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const data = new FormData(form);
-    const mailto = `mailto:chettannandurkar.edu@gmail.com?subject=Portfolio contact from ${encodeURIComponent(data.get('name'))}&body=${encodeURIComponent(data.get('message') + '\n\nFrom: ' + data.get('email'))}`;
-    window.location.href = mailto;
-    status.textContent = 'Opening your email app…';
+  const submitButton = form.querySelector('button[type="submit"]');
+  const defaultButtonLabel = submitButton ? submitButton.textContent : 'Send message';
+
+  const setStatus = (message) => {
+    if (status) {
+      status.textContent = message;
+    }
+  };
+
+  const setSubmitting = (isSubmitting) => {
+    if (!submitButton) {
+      return;
+    }
+
+    submitButton.disabled = isSubmitting;
+    submitButton.textContent = isSubmitting ? 'Sending...' : defaultButtonLabel;
+  };
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+
+    const formData = new FormData(form);
+    const name = String(formData.get('name') || '').trim();
+    const email = String(formData.get('email') || '').trim();
+    const subject = String(formData.get('subject') || '').trim();
+    const message = String(formData.get('message') || '').trim();
+
+    if (!name || !email || !subject || !message) {
+      setStatus('Please fill in all required fields before sending.');
+      return;
+    }
+
+    if (!window.emailjs || !EMAILJS_PUBLIC_KEY || !EMAILJS_SERVICE_ID || !EMAILJS_TEMPLATE_ID) {
+      setStatus('Email service is not configured yet. Please add your EmailJS IDs first.');
+      return;
+    }
+
+    try {
+      setSubmitting(true);
+      setStatus('Sending...');
+
+      await window.emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+        from_name: name,
+        reply_to: email,
+        from_email: email,
+        to_email: 'chettannandurkar.edu@gmail.com',
+        to_name: 'Chetan Nandurkar',
+        subject,
+        message,
+        name,
+        email,
+      });
+
+      setStatus('Thank you! Your message has been sent successfully.');
+      form.reset();
+    } catch (error) {
+      console.error('EmailJS send failed:', error);
+      const errorMessage = error?.text || error?.message || 'Please check your EmailJS service, template, and authorized origin settings.';
+      setStatus(`Sorry, your message could not be sent right now. ${errorMessage}`);
+    } finally {
+      setSubmitting(false);
+    }
   });
 }

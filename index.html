@@ -27,7 +27,7 @@
 
 <!-- HERO -->
 <section class="hero" id="top">
-  <video class="hero__video" id="heroVideo" autoplay loop playsinline>
+  <video class="hero__video" id="heroVideo" autoplay loop playsinline preload="auto">
     <source src="Animate_reference_image_video_202607072225.mp4" type="video/mp4">
   </video>
   <div class="hero__scrim"></div>
@@ -260,6 +260,9 @@
         <label>Email
           <input type="email" name="email" required placeholder="you@example.com">
         </label>
+        <label>Subject
+          <input type="text" name="subject" required placeholder="Subject">
+        </label>
         <label>Message
           <textarea name="message" rows="4" required placeholder="Tell me what you want to customize..."></textarea>
         </label>
@@ -285,10 +288,9 @@
   </div>
 </section>
 
-<footer class="footer">
-  <p>© 2026 Chetan Nandurkar. Built with HTML, CSS, JavaScript, and your hero video.</p>
-</footer>
 
+
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
 <script src="script.js"></script>
 </body>
 </html>
